@@ -37,18 +37,18 @@ function refreshOcr(docId: string, onDone?: () => void) {
     try {
       const pages = await DatabaseService.getPagesByDocumentId(docId);
       const texts: string[] = [];
-      let changed = false;
       for (const page of pages) {
         let text = page.ocr_text;
         if (text == null) {
           text = await OcrService.recognizeText(page.processed_path || page.original_path);
           await DatabaseService.updatePage(page.id, { ocr_text: text });
-          changed = true;
         }
         if (text) texts.push(text);
       }
-      if (changed) {
-        await DatabaseService.updateDocument(docId, { ocr_text: texts.join('\n') || null });
+      // Compared with the stored text, so copies and documents that lost a page are updated too
+      const all = texts.join('\n') || null;
+      if (all !== ((await DatabaseService.getDocumentById(docId))?.ocr_text ?? null)) {
+        await DatabaseService.updateDocument(docId, { ocr_text: all });
         onDone?.();
       }
     } catch (e) {

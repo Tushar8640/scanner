@@ -65,7 +65,9 @@ export default function TrashScreen() {
         renderItem={({ item }) => (
           <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <View style={[styles.thumbContainer, { backgroundColor: colors.surfaceVariant }]}>
-              {item.thumbnail_path ? (
+              {item.is_locked ? (
+                <Ionicons name="lock-closed" size={22} color={colors.primary} />
+              ) : item.thumbnail_path ? (
                 <Image source={{ uri: item.thumbnail_path }} style={styles.thumb} />
               ) : (
                 <Ionicons name="document-outline" size={24} color={colors.textMuted} />

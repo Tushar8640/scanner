@@ -144,6 +144,11 @@ function FilesContent() {
   const activeFolder = folders.find((f) => f.id === activeFolderId) ?? null;
   const searching = searchQuery.trim().length > 0;
 
+  /** Locked documents: nothing leaves or changes without the PIN or fingerprint. */
+  const guarded = async (doc: Document, action: () => void) => {
+    if (!doc.is_locked || (await unlock(doc.id))) action();
+  };
+
   const handleShare = async (doc: Document) => {
     if (!doc.pdf_path) {
       router.push(`/document/${doc.id}`);
@@ -219,17 +224,18 @@ function FilesContent() {
 
   const docItems: ActionSheetItem[] = docSheetTarget
     ? [
-        { key: 'share', label: t('share'), icon: 'share-social-outline', onPress: () => handleShare(docSheetTarget) },
+        { key: 'share', label: t('share'), icon: 'share-social-outline', onPress: () => guarded(docSheetTarget, () => handleShare(docSheetTarget)) },
         {
           key: 'rename',
           label: t('rename'),
           icon: 'create-outline',
-          onPress: () => {
-            setRenameTarget(docSheetTarget);
-            setRenameText(docSheetTarget.title);
-          },
+          onPress: () =>
+            guarded(docSheetTarget, () => {
+              setRenameTarget(docSheetTarget);
+              setRenameText(docSheetTarget.title);
+            }),
         },
-        { key: 'move', label: t('moveToFolder'), icon: 'folder-outline', onPress: () => setMoveIds([docSheetTarget.id]) },
+        { key: 'move', label: t('moveToFolder'), icon: 'folder-outline', onPress: () => guarded(docSheetTarget, () => setMoveIds([docSheetTarget.id])) },
         {
           key: 'compress',
           label: t('compressPdf'),
@@ -242,7 +248,7 @@ function FilesContent() {
           label: t('delete'),
           icon: 'trash-outline',
           destructive: true,
-          onPress: () => handleDelete(docSheetTarget.id),
+          onPress: () => guarded(docSheetTarget, () => handleDelete(docSheetTarget.id)),
         },
       ]
     : [];

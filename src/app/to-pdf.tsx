@@ -21,6 +21,7 @@ import { PdfService } from '@/services/pdf/PdfService';
 import { DatabaseService } from '@/services/database/DatabaseService';
 import { scannerService } from '@/services/scanner/ScannerService';
 import { ActionButton } from '@/ui/components/ActionButton';
+import { useItemLock } from '@/ui/hooks/useItemLock';
 import { PremiumService } from '@/services/monetization/PremiumService';
 
 interface SelectedSource {
@@ -34,6 +35,7 @@ export default function ToPdfScreen() {
   const insets = useSafeAreaInsets();
   const { t, default_page_size, default_quality } = useSettingsStore();
   const { documents } = useDocumentStore();
+  const { unlock } = useItemLock();
 
   const [selectedSource, setSelectedSource] = useState<SelectedSource | null>(null);
   const [pageSize, setPageSize] = useState<PdfPageSize>(default_page_size);
@@ -43,6 +45,8 @@ export default function ToPdfScreen() {
   const [generatedPdfPath, setGeneratedPdfPath] = useState<string | null>(null);
 
   const selectDocument = async (doc: Document) => {
+    // Locked documents are not shown or exported without the PIN or fingerprint
+    if (doc.is_locked && !(await unlock(doc.id))) return;
     try {
       setBusy(true);
       setBusyText(t('loading'));
